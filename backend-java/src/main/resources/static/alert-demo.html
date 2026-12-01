@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirTrace · 自动预警验证</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+body{font:15px/1.65 system-ui,sans-serif;background:#f3f6fa;color:#17314b;margin:0}main{max-width:1100px;margin:30px auto;padding:0 20px}h1{font-size:25px;margin-bottom:6px}.note{color:#586b7c}section{background:white;border:1px solid #dce5ee;border-radius:12px;padding:20px;margin:18px 0}button,select{font:inherit;padding:7px 12px;margin:4px;border:1px solid #b7cbdc;border-radius:6px;background:white;color:#17314b;cursor:pointer}button:hover{background:#edf5ff}.badge{background:#e3f1ff;padding:4px 10px;border-radius:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fa;padding:12px;max-height:240px;overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8ef}#message{min-height:25px;color:#155e75}.events{max-height:330px;overflow:auto}small{color:#586b7c}
+</style></head><body><main>
+<h1>AirTrace · 自动预警验证</h1>
+<p class="note">B2-c联调页：验证规则、自动扫描、实时通知和人工处置。输入由演示按钮构造；没有模型训练、预测精度或回测结果。完整业务看板留在B2-d。</p>
+<section><label>演示站点 <select id="station"></select></label> <span class="badge" id="connection">正在连接</span>
+<button id="refresh">刷新列表与状态</button><button id="enable">开启监控</button><button id="pause">暂停后台监控</button>
+<p><small>新鲜JSON浓度首次接入会开启监控；暂停后不会因后续上报自动恢复。暂停只停止定时扫描，接入时的R1检查仍保留。CSV历史导入不会自动开启监控。</small></p>
+<div id="message" role="status"></div><pre id="status">加载中</pre></section>
+<section><strong>构造演示数据</strong><p class="note">趋势和卡死按15分钟观测点计算，每5秒扫描一次。不同演示建议选择不同站点，保留各自处置证据。</p>
+<button id="trend">送入快速上升序列（R3）</button><button id="stuck">送入连续相同值（R4）</button><button id="invalid">送入无效浓度300（R4）</button><button id="current">送入当前浓度101（R1）</button>
+<button id="missing">演示连续缺失（R4，参考时间平移）</button>
+<p><small>缺失演示将评估参考时间设为最后观测后46分钟，返回HISTORICAL_RULE_DEMO；不改变服务器时钟。以上数值均是合成测试数据。</small></p></section>
+<section><strong>本站预警</strong><p><small>确认代表已知晓，关闭需填写原因；不表示自动控制设备。相同条件去重，关闭后有30分钟冷却期。</small></p>
+<table><thead><tr><th>规则/级别</th><th>内容</th><th>状态</th><th>处置</th></tr></thead><tbody id="alerts"></tbody></table></section>
+<section><strong>最近实时通知</strong><p><small>SSE断线自动重连；连接恢复时重新查询列表。当前只推实时事件，不补发断线期间的事件。</small></p><div id="events" class="events"></div></section>
+</main><script>
+const el=id=>document.getElementById(id);let stream, generation=0;
+for(let i=1;i<=8;i++){const o=document.createElement('option');o.value='A0'+i;o.textContent=o.value;el('station').append(o)}
+const station=()=>el('station').value;
+async function api(path,body){const r=await fetch('/api/v1'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.message||JSON.stringify(j));return j.data}
+async function refresh(){const selected=station();const [items,status]=await Promise.all([api('/alerts?limit=200'),api('/monitoring/status')]);if(selected!==station())return;const own=status.stations.find(s=>s.stationId===selected);el('status').textContent=JSON.stringify({扫描已启动:status.scannerEnabled,扫描间隔毫秒:status.intervalMs,本站监控:own,SSE:status.sse},null,2);el('alerts').replaceChildren();for(const a of items.filter(a=>a.stationId===selected)){const tr=document.createElement('tr');for(const text of [a.ruleCode+' / '+a.level,a.message,a.status]){const td=document.createElement('td');td.textContent=text;tr.append(td)}const td=document.createElement('td');if(a.status!=='CLOSED'){const b=document.createElement('button');b.textContent=a.status==='OPEN'?'确认':'关闭';b.onclick=()=>run(async()=>{const operator=prompt('操作人','demo-user');if(!operator)return;const text=prompt(a.status==='OPEN'?'确认备注':'关闭原因（必填）','已人工核查');if(text===null||a.status==='ACK'&&!text.trim())return;await api('/alerts/'+a.alertId+(a.status==='OPEN'?'/ack':'/close'),a.status==='OPEN'?{operator,note:text}:{operator,reason:text});await refresh()});td.append(b)}tr.append(td);el('alerts').append(tr)}}
+async function run(fn){try{await fn();el('message').textContent='操作完成；后台检查结果通常在下次5秒扫描后出现。'}catch(e){el('message').textContent='操作失败：'+e.message}}
+function connect(){generation++;const own=generation;if(stream)stream.close();el('events').replaceChildren();stream=new EventSource('/api/v1/stream?stationId='+station());stream.onopen=()=>{el('connection').textContent='实时通知已连接';run(refresh)};stream.onerror=()=>el('connection').textContent='连接中断，正在重连';for(const name of ['stream.ready','sensor.reading','forecast.updated','alert.created','alert.updated','data.quality'])stream.addEventListener(name,e=>{if(own!==generation)return;const p=document.createElement('pre');p.textContent=new Date().toLocaleTimeString()+' '+name+'\n'+e.data;el('events').prepend(p);while(el('events').children.length>30)el('events').lastChild.remove();run(refresh)})}
+function boundary(){return new Date(Math.floor(Date.now()/900000)*900000)}
+async function send(values,end=boundary()){const rows=values.map((v,i)=>({timestamp:new Date(+end-(values.length-1-i)*900000).toISOString(),rto_out_conc:v}));return api('/ingest/readings',{stationId:station(),source:'MANUAL',sourceId:'b2c-page-gas',sourceGroup:'GAS',readings:rows})}
+el('station').onchange=()=>{connect();run(refresh)};el('refresh').onclick=()=>run(refresh);
+el('enable').onclick=()=>run(async()=>{await api('/stations/'+station()+'/monitoring',{enabled:true});await refresh()});el('pause').onclick=()=>run(async()=>{await api('/stations/'+station()+'/monitoring',{enabled:false});await refresh()});
+el('trend').onclick=()=>run(()=>send([40,43,46,49,52]));el('stuck').onclick=()=>run(()=>send([40,40,40,40]));el('invalid').onclick=()=>run(()=>send([40,300]));el('current').onclick=()=>run(()=>send([101],new Date()));
+el('missing').onclick=()=>run(async()=>{const t=boundary();await send([40],t);const r=await api('/stations/'+station()+'/demo/alert-scan',{at:new Date(+t+46*60000).toISOString()});el('status').textContent=JSON.stringify(r,null,2);await refresh()});
+window.addEventListener('beforeunload',()=>stream?.close());connect();run(refresh);
+</script></body></html>

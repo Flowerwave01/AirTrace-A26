@@ -1,0 +1,45 @@
+# Java / Maven
+backend-java/target/
+*.class
+*.jar
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / B2 frontend
+node_modules/
+dist/
+.vite/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.run/
+.DS_Store
+Thumbs.db
+
+# local config / secrets
+.env
+.env.*
+!.env.example
+
+# H2 runtime files
+backend-java/data/
+*.mv.db
+*.trace.db
+
+# Optional competition data and model assets supplied locally
+/data/raw/*
+/models/
+
+# logs
+logs/
+*.log
+*.docx
+~$*

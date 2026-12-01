@@ -1,0 +1,16 @@
+{
+  "aliases": {
+    "time":"timestamp", "datetime":"timestamp", "采集时间":"timestamp", "时间":"timestamp",
+    "env_temp":"ambient_temp", "环境温度":"ambient_temp",
+    "env_hum":"ambient_humidity", "环境湿度":"ambient_humidity",
+    "atm_pressure":"ambient_pressure", "环境压力":"ambient_pressure",
+    "rto_out_vocs":"rto_out_conc", "出口浓度":"rto_out_conc",
+    "rto_comb_temp":"combustion_temp", "燃烧温度":"combustion_temp"
+  },
+  "ranges": {
+    "rto_out_conc":[0,200], "ambient_humidity":[0,100], "rotor_inlet_humid":[0,100],
+    "ambient_pressure":[90,110], "coating_pressure":[90,110],
+    "concentrated_pressure":[90,110], "rto_in_pressure":[90,110]
+  },
+  "note":"Demo validation ranges; not regulatory limits or a complete industrial point specification."
+}

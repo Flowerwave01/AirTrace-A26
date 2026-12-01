@@ -1,0 +1,72 @@
+/* These web fonts contain only the Han characters used by the interface. */
+@font-face {
+  font-family: 'AirTrace Song';
+  src: url('/fonts/airtrace-song.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AirTrace Kai';
+  src: url('/fonts/airtrace-kai.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --ui-sans: 'IBM Plex Sans', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  --ui-song: 'AirTrace Song', var(--ui-sans);
+  --ui-kai: 'AirTrace Kai', var(--ui-sans);
+  font-family: var(--ui-sans);
+}
+
+.page-heading h1,
+.panel-heading h2,
+.subheading,
+.response-form h3,
+.system-name,
+.workspace-nav a > span,
+.scene-title strong,
+.kpi-label,
+.quality-metrics .panel > small,
+.replay-stat-grid article > small,
+.alert-list-item > strong,
+.alert-preview > strong,
+.service-row strong,
+:is(.page, .overview-page) :is(.button, .text-button, .tab-bar button, .segmented button, .business-toggle, .scene-tool) {
+  font-family: var(--ui-song);
+  font-weight: 600;
+}
+
+.page-heading h1 {
+  letter-spacing: .045em;
+}
+
+.brand small,
+.system-name > span,
+.page-heading h1 > span,
+.scene-title small,
+.overview-chart .panel-heading > div > small,
+.system-drawer > .muted {
+  font-family: var(--ui-kai);
+  font-weight: 400;
+}
+
+.analysis-page .page-heading h1 > span,
+.panel-heading h2 :is(small, .muted),
+.kpi-label > span,
+.alert-list-item > strong > span {
+  font-family: var(--ui-sans);
+  font-weight: 400;
+}
+
+.kpi-value,
+.station-heading strong,
+.loaded-count,
+.quality-metrics strong,
+.replay-stat-grid strong,
+.data-banner b {
+  font-variant-numeric: tabular-nums;
+}
